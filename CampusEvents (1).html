@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CampusEvents</title>
+<meta name="claude:search" content="CampusEvents is a university portal that lists student club workshops and events. Students browse and filter events, register online with name and student ID, and club members add new events. Clean card layout with light and dark themes; similar to Eventbrite for campus.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1c2430;--mu:#5d6b7c;--ac:#0f6b4f;--acx:#fff;--bd:#dde2e8;--warn:#b42318;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12171d;--card:#1b222b;--tx:#e8edf2;--mu:#9aa8b8;--ac:#3fbf93;--acx:#08241a;--bd:#2b3541;--warn:#ff8a7a}}
+:root[data-theme="dark"]{--bg:#12171d;--card:#1b222b;--tx:#e8edf2;--mu:#9aa8b8;--ac:#3fbf93;--acx:#08241a;--bd:#2b3541;--warn:#ff8a7a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height:1.5}
+header{background:var(--ac);color:var(--acx);padding:18px 16px}
+header h1{margin:0;font-size:1.5rem}header p{margin:2px 0 0;opacity:.9;font-size:.9rem}
+main{max-width:980px;margin:0 auto;padding:16px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+input,select,textarea,button{font:inherit;padding:9px 11px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx)}
+.bar input{flex:1;min-width:160px}
+button{cursor:pointer;background:var(--ac);color:var(--acx);border:0;font-weight:600}
+button.sec{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.card h3{margin:0;font-size:1.05rem}.mu{color:var(--mu);font-size:.88rem}
+.tag{align-self:flex-start;font-size:.75rem;padding:2px 9px;border-radius:99px;background:var(--ac);color:var(--acx)}
+.full{color:var(--warn);font-weight:600}
+dialog{border:1px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx);max-width:420px;width:92%}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+label{display:block;margin:8px 0 2px;font-size:.88rem}
+dialog input,dialog select,dialog textarea{width:100%}
+.row{display:flex;gap:8px;margin-top:12px;justify-content:flex-end}
+.msg{margin-top:8px;font-size:.88rem}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header><h1>🎓 CampusEvents</h1><p>Student club workshops and events, with online registration</p></header>
+<main>
+<div class="tabs">
+<button id="tEv">Events</button>
+<button id="tMy" class="sec">My registrations</button>
+<button id="tAdd" class="sec">+ Add event (clubs)</button>
+</div>
+
+<section id="vEv">
+<div class="bar">
+<input id="q" placeholder="Search events or clubs…" aria-label="Search">
+<select id="cat" aria-label="Category"><option value="">All categories</option></select>
+</div>
+<div id="list" class="grid"></div>
+</section>
+
+<section id="vMy" class="hide"><div id="mine" class="grid"></div><p id="noMine" class="mu hide">You have not registered for any event yet.</p></section>
+
+<section id="vAdd" class="hide">
+<div class="card" style="max-width:480px">
+<h3>Add a new event</h3>
+<label>Title<input id="aT"></label>
+<label>Club<input id="aC"></label>
+<label>Category<select id="aK"></select></label>
+<label>Date<input id="aD" type="date"></label>
+<label>Location<input id="aL"></label>
+<label>Capacity<input id="aS" type="number" min="1" value="30"></label>
+<label>Description<textarea id="aX" rows="2"></textarea></label>
+<div class="row"><button id="aB">Publish event</button></div>
+<div id="aM" class="msg"></div>
+</div>
+</section>
+</main>
+
+<dialog id="dlg">
+<h3 id="dT" style="margin-top:0"></h3>
+<p id="dI" class="mu"></p>
+<label>Full name<input id="rN"></label>
+<label>University ID<input id="rI" inputmode="numeric" placeholder="e.g. 44100000"></label>
+<div id="dM" class="msg"></div>
+<div class="row"><button class="sec" id="dX">Cancel</button><button id="dR">Register</button></div>
+</dialog>
+
+<script>
+var CATS=["Workshop","Seminar","Competition","Social","Career"];
+var SEED=[
+{id:1,t:"Intro to Python Workshop",c:"Computer Science Club",k:"Workshop",d:"2026-12-20",l:"Lab 2, Building C",cap:25,x:"Hands-on session for beginners.",regs:[]},
+{id:2,t:"Hackathon: Smart Campus",c:"Tech Society",k:"Competition",d:"2026-12-24",l:"Main Hall",cap:40,x:"12-hour team coding challenge.",regs:[]},
+{id:3,t:"CV Writing and Interview Skills",c:"Career Club",k:"Career",d:"2026-12-22",l:"Room 105",cap:30,x:"Practical tips from industry guests.",regs:[]},
+{id:4,t:"Research Methods Seminar",c:"Science Club",k:"Seminar",d:"2026-12-28",l:"Auditorium",cap:60,x:"How to start your first research paper.",regs:[]}
+];
+var ev=SEED, me=[];
+try{var s=localStorage.getItem("ce_ev");if(s)ev=JSON.parse(s);var m=localStorage.getItem("ce_me");if(m)me=JSON.parse(m)}catch(e){}
+function save(){try{localStorage.setItem("ce_ev",JSON.stringify(ev));localStorage.setItem("ce_me",JSON.stringify(me))}catch(e){}}
+function $(i){return document.getElementById(i)}
+function esc(t){var d=document.createElement("div");d.textContent=t;return d.innerHTML}
+CATS.forEach(function(c){["cat","aK"].forEach(function(id){var o=document.createElement("option");o.value=c;o.textContent=c;$(id).appendChild(o)})});
+function card(e,mine){
+var left=e.cap-e.regs.length,full=left<=0;
+var btn=mine?'<button class="sec" data-cancel="'+e.id+'">Cancel registration</button>':
+(full?'<span class="full">Fully booked</span>':'<button data-reg="'+e.id+'">Register</button>');
+return '<div class="card"><span class="tag">'+esc(e.k)+'</span><h3>'+esc(e.t)+'</h3><div class="mu">'+esc(e.c)+'</div><div>📅 '+esc(e.d)+'<br>📍 '+esc(e.l)+'</div><div class="mu">'+esc(e.x)+'</div><div class="mu">'+(full?0:left)+' of '+e.cap+' seats left</div>'+btn+'</div>';}
+function render(){
+var q=$("q").value.toLowerCase(),k=$("cat").value;
+var r=ev.filter(function(e){return (!k||e.k===k)&&(e.t+" "+e.c).toLowerCase().indexOf(q)>-1}).sort(function(a,b){return a.d<b.d?-1:1});
+$("list").innerHTML=r.length?r.map(function(e){return card(e,false)}).join(""):'<p class="mu">No events match your search.</p>';
+var my=ev.filter(function(e){return me.some(function(z){return z.e===e.id})});
+$("mine").innerHTML=my.map(function(e){return card(e,true)}).join("");
+$("noMine").classList.toggle("hide",my.length>0);
+}
+function show(v){["Ev","My","Add"].forEach(function(n){$("v"+n).classList.toggle("hide",n!==v);$("t"+n).className=n===v?"":"sec"});}
+$("tEv").onclick=function(){show("Ev")};$("tMy").onclick=function(){show("My");render()};$("tAdd").onclick=function(){show("Add")};
+$("q").oninput=render;$("cat").onchange=render;
+var cur=null;
+document.addEventListener("click",function(x){
+var r=x.target.getAttribute("data-reg"),c=x.target.getAttribute("data-cancel");
+if(r){cur=ev.filter(function(e){return e.id==r})[0];$("dT").textContent=cur.t;$("dI").textContent=cur.d+" · "+cur.l;$("dM").textContent="";$("dlg").showModal()}
+if(c){var e=ev.filter(function(e){return e.id==c})[0];var mm=me.filter(function(z){return z.e==c})[0];e.regs=e.regs.filter(function(g){return !mm||g.i!==mm.i});me=me.filter(function(z){return z.e!=c});save();render()}
+});
+$("dX").onclick=function(){$("dlg").close()};
+$("dR").onclick=function(){
+var n=$("rN").value.trim(),i=$("rI").value.trim();
+if(!n||!/^\d{6,10}$/.test(i)){$("dM").textContent="Enter your name and a valid numeric university ID (6 to 10 digits).";return}
+if(cur.regs.some(function(g){return g.i===i})){$("dM").textContent="This ID is already registered for this event.";return}
+if(cur.regs.length>=cur.cap){$("dM").textContent="Sorry, this event is full.";return}
+cur.regs.push({n:n,i:i});me.push({e:cur.id,i:i});save();$("dlg").close();render();show("My");
+};
+$("aB").onclick=function(){
+var t=$("aT").value.trim(),c=$("aC").value.trim(),d=$("aD").value,l=$("aL").value.trim(),s=parseInt($("aS").value,10);
+if(!t||!c||!d||!l||!(s>0)){$("aM").textContent="Please fill in all fields.";return}
+ev.push({id:Date.now(),t:t,c:c,k:$("aK").value,d:d,l:l,cap:s,x:$("aX").value.trim(),regs:[]});save();
+["aT","aC","aD","aL","aX"].forEach(function(i){$(i).value=""});$("aM").textContent="Event published.";render();
+};
+render();
+</script>
+</body>
+</html>
